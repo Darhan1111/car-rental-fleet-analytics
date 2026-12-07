@@ -15,6 +15,6 @@ exposures:
       - ref('rpt_idle_vehicles')
       - ref('fct_invoices')
       - ref('fct_contracts')
-      # - ref('rpt_contract_risk')   # uncomment after Block 11
+      - ref('rpt_contract_risk')
     owner:
       name: Darhan
