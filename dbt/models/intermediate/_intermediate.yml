@@ -2,24 +2,47 @@ version: 2
 
 models:
   - name: int_vehicle_days
-    description: "1 vehicle x 1 day x status (SCD2 exploded to daily). ~3M rows - do NOT connect to the dashboard."
+    description: "SCD2 status history exploded to 1 row per vehicle per day (~3M rows). Foundation of every utilization metric. Do NOT connect to the dashboard."
+    columns:
+      - name: calendar_date
+        description: "Calendar day within the reporting window."
+      - name: vehicle_status
+        description: "Status of the car on that day: available, rented, maintenance or missing."
 
   - name: int_invoice_payments
     description: "1 row per invoice with amount paid, outstanding, lateness and aging bucket as of as_of_date."
     columns:
       - name: invoice_id
+        description: "Primary key."
         data_tests: [unique, not_null]
+      - name: amount_outstanding
+        description: "Invoice amount minus payments received up to as_of_date."
+      - name: days_late_at_payment
+        description: "Fully paid invoices: last payment date minus due date (negative = paid early)."
+      - name: days_past_due
+        description: "Unpaid invoices: as_of_date minus due date."
       - name: aging_bucket
+        description: "AR aging bucket from macro aging_bucket (number prefix keeps BI sort order)."
         data_tests:
           - accepted_values:
               arguments: {values: ['0. Current', '1. 1-30 days', '2. 31-60 days', '3. 61-90 days', '4. >90 days']}
+      - name: is_paid_late
+        description: "True if fully paid after the due date."
 
   - name: int_contracts_enriched
     description: "1 row per contract enriched with customer, vehicle, billing, losses and the ML label is_bad_contract."
     columns:
       - name: contract_id
+        description: "Primary key."
         data_tests: [unique, not_null]
+      - name: is_repeat_customer
+        description: "True if the customer had an earlier contract."
+      - name: vehicle_age_years
+        description: "Car age at contract start."
+      - name: max_days_late
+        description: "Worst lateness across the contract's invoices (paid late or still past due)."
       - name: is_bad_contract
+        description: "ML label: defaulted OR pawned OR any invoice > 60 days late."
         data_tests: [not_null]
 
 unit_tests:

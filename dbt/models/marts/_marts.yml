@@ -5,32 +5,59 @@ models:
     description: "1 row per vehicle: attributes, age band, current status, idle days, lifetime utilization, depreciation."
     columns:
       - name: vehicle_id
+        description: "Primary key."
         data_tests: [unique, not_null]
       - name: age_band
+        description: "Age as of as_of_date: 0-2 yrs, 3-4 yrs, 5 yrs, 6+ yrs."
         data_tests:
           - accepted_values:
               arguments: {values: ['0-2 yrs', '3-4 yrs', '5 yrs', '6+ yrs']}
+      - name: current_status
+        description: "Latest status from the SCD2 history."
+      - name: current_idle_days
+        description: "Days since the car became available (only when current_status = available)."
+      - name: lifetime_utilization
+        description: "Rented days / fleet days over the whole window."
+      - name: reference_monthly_rate
+        description: "Last contract rate, or model list-rate midpoint if never rented in the window."
+      - name: monthly_depreciation
+        description: "purchase_price x (1 - residual_value_rate) / useful_life_months."
 
   - name: fct_vehicle_monthly
-    description: "1 row per vehicle x month: fleet days by status, revenue, vehicle costs, depreciation, contribution. Main dashboard source."
+    description: "1 row per vehicle x month: fleet days by status, revenue, vehicle costs, depreciation, contribution. Main dashboard source. Utilization = SUM(days_rented)/SUM(days_in_fleet)."
     columns:
       - name: vehicle_month_key
+        description: "Surrogate key (vehicle_id, month)."
         data_tests: [unique, not_null]
       - name: days_in_fleet
+        description: "Days the car was in the fleet that month (available + rented + maintenance + missing)."
         data_tests:
           - dbt_utils.accepted_range:
               arguments: {min_value: 1, max_value: 31}
       - name: days_rented
+        description: "Days on an active rental contract."
         data_tests:
           - dbt_utils.expression_is_true:
               arguments: {expression: "<= days_in_fleet"}
+      - name: revenue_billed
+        description: "Invoiced amount for this car in this month (accrual)."
+      - name: vehicle_opex
+        description: "Service + tire + insurance + tax/STNK + repair."
+      - name: depreciation
+        description: "Monthly depreciation pro-rated by days in fleet."
+      - name: contribution_after_depr
+        description: "revenue_billed - vehicle_opex - depreciation."
 
   - name: rpt_idle_vehicles
     description: "Business question #1: currently available cars, idle days, lost revenue and recommended action."
     columns:
       - name: vehicle_id
+        description: "Primary key."
         data_tests: [unique, not_null]
+      - name: lost_revenue_estimate
+        description: "reference_monthly_rate / 30 x current_idle_days."
       - name: recommended_action
+        description: "Sell (>60 idle days & age >= 5), Discount (>30), Prioritize (>14), Normal."
         data_tests:
           - accepted_values:
               arguments:
@@ -40,22 +67,35 @@ models:
     description: "1 row per invoice with payment status, aging and contract/customer attributes (collections)."
     columns:
       - name: invoice_id
+        description: "Primary key."
         data_tests: [unique, not_null]
+      - name: invoice_month
+        description: "Month of the invoice date."
 
   - name: fct_contracts
     description: "1 row per contract incl. ML label is_bad_contract. Read by ml/train_score.py."
     columns:
       - name: contract_id
+        description: "Primary key."
         data_tests: [unique, not_null]
+      - name: is_bad_contract
+        description: "ML label: defaulted OR pawned OR any invoice > 60 days late."
 
   - name: fct_branch_monthly_pnl
     description: "Business question #3: 1 row per branch x month - fleet, revenue, vehicle & corporate opex, depreciation, losses, profit."
     columns:
       - name: branch_month_key
+        description: "Surrogate key (branch_id, month)."
         data_tests: [unique, not_null]
       - name: revenue_billed
+        description: "Invoiced revenue (reconciles with total invoices - test assert_revenue_reconciles)."
         data_tests:
           - dbt_utils.accepted_range:
               arguments: {min_value: 0}
+      - name: operating_profit
+        description: "revenue_billed - vehicle_opex - corporate_opex."
+      - name: net_profit
+        description: "operating_profit - depreciation - loss_missing_parts - loss_pawn_recovery."
       - name: region
-        data_tests: [not_null]   # every branch must be mapped in seed branch_geo
+        description: "From seed branch_geo (used for the dashboard map)."
+        data_tests: [not_null]

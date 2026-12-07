@@ -2,19 +2,33 @@ version: 2
 
 sources:
   - name: rental_raw
+    description: "Raw synthetic tables loaded by ingestion/load_to_bq.py (fictional company RentaKu, seed 42). No company data."
     database: darhan-portfolio
     schema: rental_raw
     tables:
       - name: branches
+        description: "7 branches with staff, salary, building rent and parking cost assumptions."
       - name: vehicle_models
+        description: "11 car models with monthly rate range and assumed OTR purchase price."
       - name: vehicles
+        description: "One row per unit: branch, model, purchase, and sale/write-off."
       - name: vehicle_status_history
+        description: "SCD2 status history (available/rented/maintenance/missing/sold/written_off). valid_to is exclusive; NULL = current."
       - name: customers
+        description: "Retail customers: employment type, deposit months, signup channel, age."
       - name: contracts
+        description: "Monthly (1-9 mo) and yearly (12/24 mo) self-drive rental contracts and their outcome."
       - name: invoices
+        description: "One invoice per contract month, due 7 days after issue."
       - name: payments
+        description: "Payments against invoices (full, late, or partial before default)."
       - name: return_inspections
+        description: "Inspection when a car comes back: odometer, missing parts, amount charged/collected."
       - name: pawn_incidents
+        description: "Cars pawned to a third party by the renter: detection, recovery, cost, write-off."
       - name: vehicle_costs
+        description: "Monthly vehicle costs by type: service, tire, insurance, tax_stnk, repair."
       - name: corporate_opex
-      - name: contract_risk_scores   # written by ml/train_score.py (Block 11)
+        description: "Monthly branch overhead by type: salaries, building_rent, parking_rent, utilities_marketing."
+      - name: contract_risk_scores
+        description: "Risk score per contract written by ml/train_score.py (Block 11)."
