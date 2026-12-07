@@ -20,6 +20,10 @@ models:
         data_tests:
           - dbt_utils.accepted_range:
               arguments: {min_value: 1, max_value: 31}
+      - name: days_rented
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments: {expression: "<= days_in_fleet"}
 
   - name: rpt_idle_vehicles
     description: "Business question #1: currently available cars, idle days, lost revenue and recommended action."
@@ -31,3 +35,27 @@ models:
           - accepted_values:
               arguments:
                 values: ['1. Sell / Jual', '2. Discount & push / Diskon & tawarkan', '3. Prioritize / Prioritaskan', '4. Normal']
+
+  - name: fct_invoices
+    description: "1 row per invoice with payment status, aging and contract/customer attributes (collections)."
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+
+  - name: fct_contracts
+    description: "1 row per contract incl. ML label is_bad_contract. Read by ml/train_score.py."
+    columns:
+      - name: contract_id
+        data_tests: [unique, not_null]
+
+  - name: fct_branch_monthly_pnl
+    description: "Business question #3: 1 row per branch x month - fleet, revenue, vehicle & corporate opex, depreciation, losses, profit."
+    columns:
+      - name: branch_month_key
+        data_tests: [unique, not_null]
+      - name: revenue_billed
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: region
+        data_tests: [not_null]   # every branch must be mapped in seed branch_geo
