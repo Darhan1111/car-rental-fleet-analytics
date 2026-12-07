@@ -1,0 +1,10 @@
+# Minimal, Linux-friendly dependencies for GitHub Actions
+dbt-core>=1.12,<1.13
+dbt-bigquery>=1.12,<1.13
+pandas
+numpy
+pyarrow
+db-dtypes
+google-cloud-bigquery
+scikit-learn
+python-dateutil

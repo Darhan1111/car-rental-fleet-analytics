@@ -3,9 +3,17 @@ car_rental:
   outputs:
     dev:
       type: bigquery
-      method: oauth
+      method: oauth            # local: gcloud ADC login / CI: service account via google-github-actions/auth
       project: darhan-portfolio
       dataset: rental_dev
+      location: US
+      threads: 4
+      job_execution_timeout_seconds: 600
+    ci:
+      type: bigquery
+      method: oauth
+      project: darhan-portfolio
+      dataset: rental_ci       # Pull Request checks build here, so they never touch rental_dev
       location: US
       threads: 4
       job_execution_timeout_seconds: 600
