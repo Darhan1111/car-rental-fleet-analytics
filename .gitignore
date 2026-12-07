@@ -1,0 +1,7 @@
+.venv/
+*.json
+.env
+data/generated/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
