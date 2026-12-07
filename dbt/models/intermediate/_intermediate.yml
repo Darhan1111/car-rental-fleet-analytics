@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: int_vehicle_days
+    description: "1 vehicle x 1 day x status (SCD2 exploded to daily). ~3M rows - do NOT connect to the dashboard."
+
+  - name: int_invoice_payments
+    description: "1 row per invoice with amount paid, outstanding, lateness and aging bucket as of as_of_date."
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: aging_bucket
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['0. Current', '1. 1-30 days', '2. 31-60 days', '3. 61-90 days', '4. >90 days']}
+
+  - name: int_contracts_enriched
+    description: "1 row per contract enriched with customer, vehicle, billing, losses and the ML label is_bad_contract."
+    columns:
+      - name: contract_id
+        data_tests: [unique, not_null]
+      - name: is_bad_contract
+        data_tests: [not_null]
+
+unit_tests:
+  - name: aging_bucket_assigned_correctly
+    description: "A: 3 days past due -> 1-30. B: 83 days past due -> 61-90. C: paid 12 days late -> Current + is_paid_late."
+    model: int_invoice_payments
+    overrides:
+      vars:
+        as_of_date: '2026-11-30'
+    given:
+      - input: ref('stg_rental__invoices')
+        rows:
+          - {invoice_id: 'A', contract_id: 'K1', invoice_date: '2026-11-20', due_date: '2026-11-27', amount: 100, period_month: 1}
+          - {invoice_id: 'B', contract_id: 'K1', invoice_date: '2026-09-01', due_date: '2026-09-08', amount: 100, period_month: 2}
+          - {invoice_id: 'C', contract_id: 'K1', invoice_date: '2026-06-01', due_date: '2026-06-08', amount: 100, period_month: 3}
+      - input: ref('stg_rental__payments')
+        rows:
+          - {payment_id: 'P1', invoice_id: 'C', payment_date: '2026-06-20', amount: 100, payment_method: 'transfer'}
+    expect:
+      rows:
+        - {invoice_id: 'A', aging_bucket: '1. 1-30 days',  is_fully_paid: false, is_paid_late: false}
+        - {invoice_id: 'B', aging_bucket: '3. 61-90 days', is_fully_paid: false, is_paid_late: false}
+        - {invoice_id: 'C', aging_bucket: '0. Current',    is_fully_paid: true,  is_paid_late: true}
