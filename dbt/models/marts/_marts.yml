@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: dim_vehicle
+    description: "1 row per vehicle: attributes, age band, current status, idle days, lifetime utilization, depreciation."
+    columns:
+      - name: vehicle_id
+        data_tests: [unique, not_null]
+      - name: age_band
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['0-2 yrs', '3-4 yrs', '5 yrs', '6+ yrs']}
+
+  - name: fct_vehicle_monthly
+    description: "1 row per vehicle x month: fleet days by status, revenue, vehicle costs, depreciation, contribution. Main dashboard source."
+    columns:
+      - name: vehicle_month_key
+        data_tests: [unique, not_null]
+      - name: days_in_fleet
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 31}
+
+  - name: rpt_idle_vehicles
+    description: "Business question #1: currently available cars, idle days, lost revenue and recommended action."
+    columns:
+      - name: vehicle_id
+        data_tests: [unique, not_null]
+      - name: recommended_action
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['1. Sell / Jual', '2. Discount & push / Diskon & tawarkan', '3. Prioritize / Prioritaskan', '4. Normal']
