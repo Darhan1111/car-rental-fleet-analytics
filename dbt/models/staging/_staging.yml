@@ -1,0 +1,179 @@
+version: 2
+
+models:
+  - name: stg_rental__branches
+    description: "One row per branch / satu baris per cabang."
+    columns:
+      - name: branch_id
+        data_tests: [unique, not_null]
+
+  - name: stg_rental__vehicle_models
+    description: "One row per car model / satu baris per model mobil."
+    columns:
+      - name: model_id
+        data_tests: [unique, not_null]
+
+  - name: stg_rental__vehicles
+    description: "One row per vehicle unit / satu baris per unit."
+    columns:
+      - name: vehicle_id
+        data_tests: [unique, not_null]
+      - name: plate_number
+        data_tests: [unique, not_null]
+      - name: model_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_rental__vehicle_models'), field: model_id}
+      - name: branch_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_rental__branches'), field: branch_id}
+      - name: disposal_reason
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['end_of_life', 'written_off']}
+
+  - name: stg_rental__vehicle_status_history
+    description: "SCD2 status history: one row per vehicle status period."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['vehicle_id', 'valid_from']
+    columns:
+      - name: vehicle_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_rental__vehicles'), field: vehicle_id}
+      - name: vehicle_status
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['available', 'rented', 'maintenance', 'missing', 'sold', 'written_off']}
+
+  - name: stg_rental__customers
+    description: "One row per customer / satu baris per pelanggan."
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: employment_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['karyawan', 'wiraswasta', 'freelancer']}
+      - name: deposit_months
+        data_tests:
+          - accepted_values:
+              arguments: {values: [0, 1, 2], quote: false}
+
+  - name: stg_rental__contracts
+    description: "One row per rental contract / satu baris per kontrak."
+    columns:
+      - name: contract_id
+        data_tests: [unique, not_null]
+      - name: vehicle_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_rental__vehicles'), field: vehicle_id}
+      - name: customer_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_rental__customers'), field: customer_id}
+      - name: branch_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_rental__branches'), field: branch_id}
+      - name: booking_channel
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['website', 'whatsapp', 'mobile_app']}
+      - name: contract_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['monthly', 'yearly']}
+      - name: contract_status
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['completed', 'active', 'early_terminated', 'defaulted', 'pawned']}
+
+  - name: stg_rental__invoices
+    description: "One row per monthly invoice / satu baris per tagihan bulanan."
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: contract_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_rental__contracts'), field: contract_id}
+
+  - name: stg_rental__payments
+    description: "One row per payment / satu baris per pembayaran."
+    columns:
+      - name: payment_id
+        data_tests: [unique, not_null]
+      - name: invoice_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_rental__invoices'), field: invoice_id}
+      - name: payment_method
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['transfer', 'virtual_account', 'ewallet']}
+
+  - name: stg_rental__return_inspections
+    description: "One row per return inspection (max 1 per contract)."
+    columns:
+      - name: inspection_id
+        data_tests: [unique, not_null]
+      - name: contract_id
+        data_tests:
+          - unique
+          - relationships:
+              arguments: {to: ref('stg_rental__contracts'), field: contract_id}
+              # A few pawned contracts ended before 2022 (outside the data window) but the
+              # car was recovered & inspected after Jan 2022 -> known, documented, warn only.
+              config:
+                severity: warn
+
+  - name: stg_rental__pawn_incidents
+    description: "One row per pawn incident (car pawned to a third party / mobil digadai)."
+    columns:
+      - name: incident_id
+        data_tests: [unique, not_null]
+      - name: contract_id
+        data_tests:
+          - unique
+          - relationships:
+              arguments: {to: ref('stg_rental__contracts'), field: contract_id}
+
+  - name: stg_rental__vehicle_costs
+    description: "One row per vehicle x month x cost type."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['vehicle_id', 'cost_month', 'cost_type']
+    columns:
+      - name: vehicle_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_rental__vehicles'), field: vehicle_id}
+      - name: cost_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['service', 'tire', 'insurance', 'tax_stnk', 'repair']}
+
+  - name: stg_rental__corporate_opex
+    description: "One row per branch x month x opex type."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['branch_id', 'opex_month', 'opex_type']
+    columns:
+      - name: branch_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_rental__branches'), field: branch_id}
+      - name: opex_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['salaries', 'building_rent', 'parking_rent', 'utilities_marketing']}
