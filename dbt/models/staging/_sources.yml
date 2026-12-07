@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: rental_raw
+    database: darhan-portfolio
+    schema: rental_raw
+    tables:
+      - name: branches
+      - name: vehicle_models
+      - name: vehicles
+      - name: vehicle_status_history
+      - name: customers
+      - name: contracts
+      - name: invoices
+      - name: payments
+      - name: return_inspections
+      - name: pawn_incidents
+      - name: vehicle_costs
+      - name: corporate_opex
+      - name: contract_risk_scores   # written by ml/train_score.py (Block 11)

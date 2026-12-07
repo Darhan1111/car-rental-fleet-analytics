@@ -1,0 +1,11 @@
+car_rental:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: darhan-portfolio
+      dataset: rental_dev
+      location: US
+      threads: 4
+      job_execution_timeout_seconds: 600
