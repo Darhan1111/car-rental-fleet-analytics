@@ -68,6 +68,15 @@ Add a data-source filter: `contract_status` **does not equal** `active` (closed 
 | High-risk contracts | `SUM(CASE WHEN risk_band = "High" THEN 1 ELSE 0 END)` | Number |
 | Band order | `CASE risk_band WHEN "High" THEN 1 WHEN "Medium" THEN 2 ELSE 3 END` | Number (sort only) |
 
+## DS7 · `rpt_pnl_long` — page 5 (P&L table & waterfall)
+Long format of `fct_branch_monthly_pnl`: 7 rows per branch-month (`line_order` 1–7). Costs are stored as negative numbers, so `SUM(amount)` over the non-subtotal lines = net profit (tested by `assert_pnl_long_reconciles`).
+
+| Field / setting | Value |
+|---|---|
+| Pivot table | Row `line_item` (sort ascending), column `month` (Year Month), metric `SUM(amount)`, compact numbers |
+| Waterfall | Dimension `line_item`, metric `SUM(amount)`, chart filter `is_subtotal = false`, total "At end" (= net profit) |
+| Date range dimension | `month` |
+
 ## Reference values to check after connecting (should match exactly)
 | Check | Data source | Expected |
 |---|---|---|
@@ -78,3 +87,5 @@ Add a data-source filter: `contract_status` **does not equal** `active` (closed 
 | Idle > 60 days | DS3 | 49 cars |
 | High-risk contracts | DS6 | 244 |
 | Active fleet, Nov 2026 | DS1, date range Nov 2026 | 1,839 units |
+| Revenue 2026 (Jan – Nov) | DS1, date Jan 1 – Nov 30 2026 | Rp147.1B (147,112,500,000) |
+| Net profit 2026 (Jan – Nov) | DS1, date Jan 1 – Nov 30 2026 | Rp33.7B (33,680,258,723) |

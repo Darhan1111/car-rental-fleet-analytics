@@ -5,7 +5,7 @@ exposures:
     label: Car Rental Fleet & Revenue Dashboard
     type: dashboard
     maturity: high
-    url: https://lookerstudio.google.com/   # replace with the real link after Block 17
+    url: https://lookerstudio.google.com/reporting/c3c938b8-8b14-4d1b-a46a-8a5694b3e731
     description: >
       5-page Looker Studio dashboard (Executive, Fleet & Idle, Branch, Collections & Risk, P&L)
       for the fictional car rental "RentaKu". Synthetic data only.
@@ -16,5 +16,6 @@ exposures:
       - ref('fct_invoices')
       - ref('fct_contracts')
       - ref('rpt_contract_risk')
+      - ref('rpt_pnl_long')
     owner:
       name: Darhan
