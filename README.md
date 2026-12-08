@@ -99,5 +99,3 @@ cd .. && python ml/train_score.py && cd dbt && dbt build --select rpt_contract_r
 - 🇮🇩 Data sintetis: hasil menunjukkan metode, bukan perusahaan nyata. Depresiasi garis lurus; nilai buku mobil yang digadaikan belum dicatat sebagai kerugian. Model ML belajar dari aturan generator sehingga AUC kemungkinan terlalu optimis.
 - Next / Selanjutnya: resale-price data for the sell-age decision, demand forecasting per branch, incremental models on a paid BigQuery project.
 
-## 👋 About me / Tentang saya
-Darhan — Data Analyst (3 yrs, tech startup in the car rental industry), moving into Analytics Engineering. Open to remote roles. [LinkedIn](#) · [Email](#)
