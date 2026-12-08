@@ -117,3 +117,15 @@ models:
         data_tests:
           - accepted_values:
               arguments: {values: ['Low', 'Medium', 'High']}
+
+  - name: rpt_pnl_long
+    description: "Long P&L for the dashboard (page 5): 1 row per branch x month x line item. Costs are negative; is_subtotal marks Operating profit and Net profit (exclude them in the waterfall)."
+    columns:
+      - name: pnl_line_key
+        description: "Surrogate key (branch_month_key, line_order)."
+        data_tests: [unique, not_null]
+      - name: line_item
+        description: "P&L line, prefixed with its order so it sorts correctly."
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['1. Revenue', '2. Vehicle opex', '3. Corporate opex', '4. Operating profit', '5. Depreciation', '6. Losses', '7. Net profit']}
